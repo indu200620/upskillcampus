@@ -1,0 +1,304 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  phone        String   @unique
+  email        String?  @unique
+  name         String?
+  passwordHash String?
+  avatar       String?
+  role         Role     @default(CUSTOMER)
+  isVerified   Boolean  @default(false)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  addresses    Address[]
+  orders       Order[]
+  wallet       Wallet?
+  reviews      Review[]
+  referralCode String   @unique @default(cuid())
+  referredBy   String?
+  notifications Notification[]
+  fcmTokens    FcmToken[]
+}
+
+enum Role {
+  CUSTOMER
+  RESTAURANT_OWNER
+  RIDER
+  ADMIN
+  SUPER_ADMIN
+}
+
+model Address {
+  id          String  @id @default(uuid())
+  userId      String
+  label       String  // Home, Work, Other
+  line1       String
+  line2       String?
+  city        String
+  state       String
+  pincode     String
+  lat         Float
+  lng         Float
+  isDefault   Boolean @default(false)
+  user        User    @relation(fields: [userId], references: [id])
+}
+
+model Restaurant {
+  id              String   @id @default(uuid())
+  ownerId         String
+  name            String
+  description     String?
+  phone           String
+  email           String?
+  logo            String?
+  coverImage      String?
+  cuisine         String[]
+  address         String
+  city            String
+  state           String
+  pincode         String
+  lat             Float
+  lng             Float
+  isOpen          Boolean  @default(false)
+  isVerified      Boolean  @default(false)
+  isActive        Boolean  @default(true)
+  avgRating       Float    @default(0)
+  totalReviews    Int      @default(0)
+  minOrderAmount  Float    @default(0)
+  deliveryRadius  Float    @default(5) // km
+  avgDeliveryTime Int      @default(30) // minutes
+  commissionRate  Float    @default(0) // FoodRush's 0% model
+  bankAccountId   String?  // For payouts
+  openingHours    Json     // { mon: { open: "09:00", close: "22:00" }, ... }
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  orders          Order[]
+  menuCategories  MenuCategory[]
+}
+
+model MenuCategory {
+  id           String     @id @default(uuid())
+  restaurantId String
+  name         String
+  description  String?
+  sortOrder    Int        @default(0)
+  isActive     Boolean    @default(true)
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id])
+  items        MenuItem[]
+}
+
+model MenuItem {
+  id          String       @id @default(uuid())
+  categoryId  String
+  name        String
+  description String?
+  price       Float
+  discountedPrice Float?
+  image       String?
+  isVeg       Boolean      @default(true)
+  isAvailable Boolean      @default(true)
+  preparationTime Int      @default(15) // minutes
+  tags        String[]
+  sortOrder   Int          @default(0)
+  category    MenuCategory @relation(fields: [categoryId], references: [id])
+  orderItems  OrderItem[]
+  addons      MenuAddon[]
+}
+
+model MenuAddon {
+  id         String   @id @default(uuid())
+  menuItemId String
+  name       String   // "Extra cheese", "Spice level"
+  options    Json     // [{ name: "Low", price: 0 }, { name: "High", price: 10 }]
+  required   Boolean  @default(false)
+  maxSelect  Int      @default(1)
+  item       MenuItem @relation(fields: [menuItemId], references: [id])
+}
+
+model Order {
+  id              String      @id @default(uuid())
+  orderNumber     String      @unique @default(cuid())
+  customerId      String
+  restaurantId    String
+  riderId         String?
+  status          OrderStatus @default(PLACED)
+  paymentStatus   PaymentStatus @default(PENDING)
+  paymentMethod   String      // UPI, CARD, WALLET, COD
+  paymentId       String?     // Razorpay payment ID
+  subtotal        Float
+  deliveryFee     Float
+  discount        Float       @default(0)
+  taxes           Float
+  total           Float
+  foodrushCoinsUsed Int       @default(0)
+  deliveryAddress Json        // snapshot of address at order time
+  restaurantAddress Json
+  specialInstructions String?
+  estimatedDeliveryTime DateTime?
+  actualDeliveryTime    DateTime?
+  placedAt        DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  customer        User        @relation(fields: [customerId], references: [id])
+  restaurant      Restaurant  @relation(fields: [restaurantId], references: [id])
+  items           OrderItem[]
+  statusHistory   OrderStatusHistory[]
+  review          Review?
+}
+
+enum OrderStatus {
+  PLACED
+  CONFIRMED
+  PREPARING
+  READY_FOR_PICKUP
+  RIDER_ASSIGNED
+  PICKED_UP
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+  COD_PENDING
+}
+
+model OrderItem {
+  id          String   @id @default(uuid())
+  orderId     String
+  menuItemId  String
+  name        String   // snapshot
+  price       Float    // snapshot
+  quantity    Int
+  addons      Json?
+  order       Order    @relation(fields: [orderId], references: [id])
+  menuItem    MenuItem @relation(fields: [menuItemId], references: [id])
+}
+
+model OrderStatusHistory {
+  id        String      @id @default(uuid())
+  orderId   String
+  status    OrderStatus
+  note      String?
+  timestamp DateTime    @default(now())
+  order     Order       @relation(fields: [orderId], references: [id])
+}
+
+model Rider {
+  id              String      @id @default(uuid())
+  userId          String      @unique
+  vehicleType     String      // BIKE, SCOOTER, BICYCLE
+  vehicleNumber   String
+  licenseNumber   String
+  isOnline        Boolean     @default(false)
+  isAvailable     Boolean     @default(true)
+  currentLat      Float?
+  currentLng      Float?
+  totalEarnings   Float       @default(0)
+  todayEarnings   Float       @default(0)
+  totalDeliveries Int         @default(0)
+  avgRating       Float       @default(0)
+  bankAccountId   String?
+  isVerified      Boolean     @default(false)
+  createdAt       DateTime    @default(now())
+  user            User        @relation(fields: [userId], references: [id])
+}
+
+model Wallet {
+  id          String   @id @default(uuid())
+  userId      String   @unique
+  balance     Float    @default(0)
+  coins       Int      @default(0)
+  user        User     @relation(fields: [userId], references: [id])
+  transactions WalletTransaction[]
+}
+
+model WalletTransaction {
+  id          String   @id @default(uuid())
+  walletId    String
+  type        String   // CREDIT, DEBIT
+  amount      Float
+  coins       Int      @default(0)
+  description String
+  orderId     String?
+  createdAt   DateTime @default(now())
+  wallet      Wallet   @relation(fields: [walletId], references: [id])
+}
+
+model Review {
+  id           String   @id @default(uuid())
+  orderId      String   @unique
+  customerId   String
+  restaurantId String
+  riderId      String?
+  foodRating   Int      // 1-5
+  deliveryRating Int?
+  comment      String?
+  images       String[]
+  createdAt    DateTime @default(now())
+  order        Order    @relation(fields: [orderId], references: [id])
+  customer     User     @relation(fields: [customerId], references: [id])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  title     String
+  body      String
+  type      String   // ORDER_UPDATE, PROMO, SYSTEM
+  data      Json?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model FcmToken {
+  id        String   @id @default(uuid())
+  userId    String
+  token     String   @unique
+  platform  String   // WEB, IOS, ANDROID
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model Promotion {
+  id            String   @id @default(uuid())
+  code          String   @unique
+  type          String   // PERCENTAGE, FLAT, FREE_DELIVERY
+  value         Float
+  minOrderAmount Float   @default(0)
+  maxDiscount   Float?
+  restaurantId  String?  // null = platform-wide
+  usageLimit    Int?
+  usedCount     Int      @default(0)
+  expiresAt     DateTime?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+}
+
+model Banner {
+  id          String   @id @default(uuid())
+  title       String
+  imageUrl    String
+  linkUrl     String?
+  position    String   // HOME, RESTAURANT_LIST, CATEGORY
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  startsAt    DateTime?
+  endsAt      DateTime?
+}
