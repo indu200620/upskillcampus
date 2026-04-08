@@ -43,7 +43,7 @@ As required by the submission guidelines, the project is hosted on GitHub under 
 ---
 
 ## 4. How to Run the Project
-1.  **Clone the Repository:** `git clone https://github.com/indu/upskillcampus.git`
+1.  **Clone the Repository:** `git clone https://github.com/indu200620/upskill.git`
 2.  **Environment Setup:** Create a `.env` file in the root with the necessary database and authentication secrets.
 3.  **Install Dependencies:** `npm install`
 4.  **Database Migration:** `npx prisma migrate dev`
