@@ -29,13 +29,16 @@ The **Food Delivery Application** (rebranded as **FoodRush**) is a comprehensive
 
 As required by the submission guidelines, the project is hosted on GitHub under the following links:
 
-### Code File Link:
-[https://github.com/indu/upskillcampus/blob/main/FoodDeliveryApplication.ts](https://github.com/indu/upskillcampus/blob/main/FoodDeliveryApplication.ts)
+### GitHub Code Repository:
+[https://github.com/indu200620/upskill](https://github.com/indu200620/upskill)
 
-### Report File Link:
-[https://github.com/indu/upskillcampus/blob/main/FoodDeliveryApplication_Indu_USC_UCT.pdf](https://github.com/indu/upskillcampus/blob/main/FoodDeliveryApplication_Indu_USC_UCT.pdf)
+### Project Report (GitHub PDF):
+[https://github.com/indu200620/upskill/blob/main/FoodDeliveryApplication_Indu_USC_UCT.pdf](https://github.com/indu200620/upskill/blob/main/FoodDeliveryApplication_Indu_USC_UCT.pdf)
 
-*(Note: The link above points to the PDF version of this report as per the requirement)*
+### External Detailed Report (SharePoint):
+[Detailed Project Report - SharePoint](https://vignanuniversityorg-my.sharepoint.com/:w:/g/personal/231fa19051_vignan_ac_in/IQDWNOwkJyYxSIrQTvL4zC3CATUY8VAK1JRRTGhHzxRpp6U?e=yiGdMA)
+
+*(Note: The links above point to the relevant project assets as per the submission requirements)*
 
 ---
 
